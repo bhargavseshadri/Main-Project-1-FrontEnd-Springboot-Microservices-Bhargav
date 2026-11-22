@@ -1,0 +1,19 @@
+# IntelliJ
+.idea/
+*.iml
+
+# Maven
+**/target/
+
+# Gradle
+**/.gradle/
+**/build/
+
+# Environment and secret files
+.env
+.env.*
+*.pem
+*.key
+
+# Git metadata backups
+**/.git-backup/
