@@ -1,42 +1,48 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { useContext, useEffect } from "react";
-import { useState } from "react";
-import AppContext from "../Context/Context";
+import { useEffect, useState } from "react";
 import axios from "../axois";
-import UpdateProduct from "./UpdateProduct";
 const Product = () => {
   const { id } = useParams();
-  const { data } = useContext(AppContext);
   const [product, setProduct] = useState(null);
   const [imageUrl, setImageUrl] = useState("");
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
+    let objectUrl;
     const fetchProduct = async () => {
       try {
-        const response = await axios.get(
-          `http://localhost:8080/api/product/${id}`
-        );
+        setError("");
+        const response = await axios.get(`/products/${id}`);
         setProduct(response.data);
         if (response.data.imageName) {
-          fetchImage();
-          console.log(response.data.imageName);
+          try {
+             await fetchImage();
+          } catch (imageError) {
+            console.error("Error fetching product image:", imageError);
+          }
         }
       } catch (error) {
         console.error("Error fetching product:", error);
+        setError("Could not load this product. Please try again.");
       }
     };
 
     const fetchImage = async () => {
       const response = await axios.get(
-        `http://localhost:8080/api/product/${id}/image`,
+        `/product/${id}/image`,
         { responseType: "blob" }
       );
-      setImageUrl(URL.createObjectURL(response.data));
-      console.log(response.data);
+      objectUrl = URL.createObjectURL(response.data);
+      setImageUrl(objectUrl);
     };
 
+    setProduct(null);
+    setImageUrl("");
     fetchProduct();
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [id]);
 
   console.log("URL Parameter ID:", id);
@@ -72,6 +78,9 @@ const Product = () => {
     navigate(`/product/update/${id}`); 
   };
 
+  if (error) {
+    return <h2 className="text-center" style={{ padding: "10rem" }}>{error}</h2>;
+  }
   if (!product) {
     return (
       <h2 className="text-center" style={{ padding: "10rem" }}>
@@ -83,11 +92,11 @@ const Product = () => {
     <>
       <div className="containers">
         {/* <div className="left-column-img"> */}
-        <img
+          {imageUrl && <img
           className="left-column-img"
           src={imageUrl}
           alt={product.imageName}
-        />
+        />}
 
         {/* </div> */}
         <div className="right-column">
@@ -95,7 +104,7 @@ const Product = () => {
             <span>{product.category}</span>
             <h1>{product.name}</h1>
             <h5>{product.brand}</h5>
-            <p>{product.description}</p>
+            <p>{product.description ?? product.desc}</p>
           </div>
 
           <div className="product-price">
@@ -106,7 +115,7 @@ const Product = () => {
             <h6>
               Stock Available :{" "}
               <i style={{ color: "green", fontWeight: "bold" }}>
-                {product.stockQuantity}
+                {product.stockQuantity ?? product.quantity}
               </i>
             </h6>
             <p className="release-date">

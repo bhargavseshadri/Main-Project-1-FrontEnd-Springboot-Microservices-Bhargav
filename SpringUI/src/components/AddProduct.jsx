@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import axios from "../axois";
 
 const AddProduct = () => {
   const [product, setProduct] = useState({
@@ -13,6 +13,8 @@ const AddProduct = () => {
     productAvailable: false,
   });
   const [image, setImage] = useState(null);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -24,34 +26,58 @@ const AddProduct = () => {
     // setProduct({...product, image: e.target.files[0]})
   };
 
-  const submitHandler = (event) => {
+  const submitHandler = async (event) => {
     event.preventDefault();
+    setErrorMessage("");
+
+    if (!image) {
+      setErrorMessage("Please choose a product image.");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("imageFile", image);
+    const backendProduct = {
+      name: product.name,
+      brand: product.brand,
+      desc: product.description,
+      price: Number(product.price),
+      category: product.category,
+      quantity: Number(product.stockQuantity),
+      releaseDate: product.releaseDate,
+      available: product.productAvailable,
+    };
     formData.append(
       "product",
-      new Blob([JSON.stringify(product)], { type: "application/json" })
+      new Blob([JSON.stringify(backendProduct)], { type: "application/json" })
     );
 
-    axios
-      .post("http://localhost:8080/api/product", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      })
-      .then((response) => {
-        console.log("Product added successfully:", response.data);
-        alert("Product added successfully");
-      })
-      .catch((error) => {
-        console.error("Error adding product:", error);
-        alert("Error adding product");
-      });
+    try {
+      setIsSubmitting(true);
+      const response = await axios.post("/product", formData);
+      console.log("Product added successfully:", response.data);
+      alert("Product added successfully");
+    } catch (error) {
+      console.error("Error adding product:", error);
+      const backendMessage = error.response?.data;
+      setErrorMessage(
+        typeof backendMessage === "string"
+          ? backendMessage
+          : backendMessage?.message || error.message || "Could not add product."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="center-container">
       <form className="row g-3 pt-5" onSubmit={submitHandler}>
+        {errorMessage && (
+          <div className="col-12" role="alert" style={{ color: "#b02a37" }}>
+            {errorMessage}
+          </div>
+        )}
         <div className="col-md-6">
           <label className="form-label">
             <h6>Name</h6>
@@ -159,7 +185,9 @@ const AddProduct = () => {
           <input
             className="form-control"
             type="file"
+            accept="image/*"
             onChange={handleImageChange}
+            required
           />
         </div>
         <div className="col-12">
@@ -181,9 +209,9 @@ const AddProduct = () => {
           <button
             type="submit"
             className="btn btn-primary"
-            // onClick={submitHandler}
+            disabled={isSubmitting}
           >
-            Submit
+            {isSubmitting ? "Submitting…" : "Submit"}
           </button>
         </div>
       </form>

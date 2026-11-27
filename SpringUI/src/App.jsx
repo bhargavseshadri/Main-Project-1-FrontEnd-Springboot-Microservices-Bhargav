@@ -16,7 +16,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/add_product" element={<AddProduct />} />
           <Route path="/product" element={<Product />} />
-          <Route path="product/:id" element={<Product />} />
+          <Route path="/api/products/:id" element={<Product />} />
           <Route path="/product/update/:id" element={<UpdateProduct />} />
         </Routes>
       </BrowserRouter>

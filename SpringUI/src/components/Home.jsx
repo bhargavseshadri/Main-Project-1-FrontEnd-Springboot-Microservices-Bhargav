@@ -6,8 +6,8 @@ const Home = () => {
   const { data, isError } = useContext(AppContext);
   console.log(data);
   if (isError) {
-    return <h2 className="text-center " style={{padding: "10rem"}}>Loading...</h2>;
-  } 
+    return <h2 className="text-center" style={{ padding: "10rem" }}>{isError}</h2>;
+  }
 
 
   return (
@@ -36,7 +36,7 @@ const Home = () => {
             >
               <div className="card-body" style={{ position: "relative" }}>
                 <Link
-                  to={`/product/${id}`}
+                  to={`/api/products/${id}`}
                   style={{ textDecoration: "none" }}
                 >
                   <h5 className="card-title mb-0">
