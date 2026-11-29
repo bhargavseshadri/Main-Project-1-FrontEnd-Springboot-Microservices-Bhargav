@@ -4,44 +4,30 @@ import axios from "../axois";
 const Product = () => {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
-  const [imageUrl, setImageUrl] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
-    let objectUrl;
+    let cancelled = false;
     const fetchProduct = async () => {
       try {
         setError("");
         const response = await axios.get(`/products/${id}`);
-        setProduct(response.data);
-        if (response.data.imageName) {
-          try {
-             await fetchImage();
-          } catch (imageError) {
-            console.error("Error fetching product image:", imageError);
-          }
+        if (!cancelled) {
+          setProduct(response.data);
         }
       } catch (error) {
         console.error("Error fetching product:", error);
-        setError("Could not load this product. Please try again.");
+        if (!cancelled) {
+          setError("Could not load this product. Please try again.");
+        }
       }
     };
 
-    const fetchImage = async () => {
-      const response = await axios.get(
-        `/product/${id}/image`,
-        { responseType: "blob" }
-      );
-      objectUrl = URL.createObjectURL(response.data);
-      setImageUrl(objectUrl);
-    };
-
     setProduct(null);
-    setImageUrl("");
     fetchProduct();
     return () => {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      cancelled = true;
     };
   }, [id]);
 
@@ -92,11 +78,14 @@ const Product = () => {
     <>
       <div className="containers">
         {/* <div className="left-column-img"> */}
-          {imageUrl && <img
+          <img
           className="left-column-img"
-          src={imageUrl}
-          alt={product.imageName}
-        />}
+          src={`http://localhost:8080/api/product/${id}/image`}
+          alt={product.name || "Product"}
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
+        />
 
         {/* </div> */}
         <div className="right-column">
